@@ -1,8 +1,9 @@
-from flask import Flask, abort, request, session
+from flask import Flask, abort, request, session, render_template
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
+from sqlalchemy.exc import IntegrityError
 import os
 import secrets
 
@@ -34,6 +35,11 @@ def create_app(test_config=None):
     from app.main import main_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+
+    @app.errorhandler(IntegrityError)
+    def handle_integrity_error(error):
+        db.session.rollback()
+        return render_template("error.html", message="Операция нарушает целостность данных."), 409
 
     @app.context_processor
     def csrf_helpers():
